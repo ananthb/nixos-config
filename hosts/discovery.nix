@@ -125,21 +125,8 @@ in {
       "1password"
       "antigravity-cli"
       "betterdisplay"
-      # The Dell U3225QE exposes DisplayPort audio without native CoreAudio
-      # volume or DDC VCP 0x62. BetterDisplay cannot change a fixed-level
-      # output, so eqMac provides the software volume stage for this route.
-      "eqmac"
       "discord"
       "drata-agent"
-      # GUI apps stay casks. macOS wants a real .app bundle in /Applications
-      # -- Launchpad, Spotlight, the dock and `open -a` all key off it, and a
-      # nixpkgs build lands in the store instead. That is the split: GUI here,
-      # CLI from nixpkgs via modules/home/dev.nix. opencode is the case
-      # that pins the rule down: it stays in nixpkgs so darwin, the Coder
-      # workspace and the chromebook all run the same build. Neither Linux
-      # profile has Homebrew, so a cask could only ever mean this Mac drifting
-      # to a different version than the workspace. The trade is that updates
-      # arrive with `nix flake update` -- a store install cannot self-update.
       "google-chrome"
       "jellyfin-media-player"
       "obsidian"
