@@ -1,0 +1,55 @@
+name: Flake update
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: flake-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@ef8a148080ab6020fd15196c2084a2eea5ff2d25 # v22
+      - uses: cachix/cachix-action@5f2d7c5294214f71b873db4b969586b980625e71 # v17
+        with:
+          name: ananthb
+          extraPullNames: nix-community,lanzaboote
+
+      - name: Refresh flake inputs
+        id: refresh
+        run: |
+          nix flake update --refresh
+          if ! git diff --quiet -- flake.lock; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Pushes with GITHUB_TOKEN do not trigger the regular push checks.
+      - name: Check the updated flake
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          nix flake archive
+          nix flake check --no-build --all-systems --print-build-logs
+          nix flake check --print-build-logs
+
+      - name: Push the updated lockfile
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add flake.lock
+          git commit -m 'flake: update inputs'
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push origin HEAD:refs/heads/main
