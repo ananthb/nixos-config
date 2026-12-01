@@ -2,7 +2,8 @@
   description = "Ananth's dev environment: reusable Nix modules and personal NixOS/nix-darwin hosts";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Keep the Nixpkgs 26.11 revision used for the Darwin Marksman workaround.
+    nixpkgs.url = "github:NixOS/nixpkgs/b758f1622588b4d5ce019971748a68be80e5943c";
 
     askpass-homebrew-tap = {
       url = "github:theseal/homebrew-ssh-askpass";
@@ -115,10 +116,21 @@
     ];
     forAllSystems = nixpkgs.lib.genAttrs systems;
 
-    # Pre-instantiate nixpkgs per system with the unfree allowlist.
+    # Pre-instantiate nixpkgs per system with the unfree allowlist and overrides.
     pkgsFor = system:
       import nixpkgs {
         inherit system;
+        overlays = nixpkgs.lib.optionals (system == "aarch64-darwin") [
+          (_final: prev: {
+            # The source-built .NET 9 runtime pulls in Swift Collections,
+            # whose Darwin build fails when rewriting dylib install names.
+            marksman = prev.marksman.override {
+              dotnetCorePackages =
+                prev.dotnetCorePackages
+                // {runtime_9_0 = prev.dotnetCorePackages.runtime_9_0-bin;};
+            };
+          })
+        ];
         config.allowUnfreePredicate = pkg:
           builtins.elem (nixpkgs.lib.getName pkg) [
             "1password"
