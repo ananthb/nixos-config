@@ -5,6 +5,11 @@
     # Keep the Nixpkgs 26.11 revision used for the Darwin Marksman workaround.
     nixpkgs.url = "github:NixOS/nixpkgs/b758f1622588b4d5ce019971748a68be80e5943c";
 
+    anomalyco-homebrew-tap = {
+      url = "github:anomalyco/homebrew-tap";
+      flake = false;
+    };
+
     askpass-homebrew-tap = {
       url = "github:theseal/homebrew-ssh-askpass";
       flake = false;

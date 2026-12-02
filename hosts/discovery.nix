@@ -96,6 +96,7 @@ in {
 
   nix-homebrew.user = cfg.username;
   nix-homebrew.taps = {
+    "anomalyco/homebrew-tap" = inputs.anomalyco-homebrew-tap;
     "theseal/homebrew-ssh-askpass" = inputs.askpass-homebrew-tap;
   };
 
@@ -112,6 +113,8 @@ in {
     if [ -x /opt/homebrew/bin/brew ]; then
       sudo --user=${cfg.username} --set-home /opt/homebrew/bin/brew trust theseal/ssh-askpass \
         >/dev/null 2>&1 || true
+      sudo --user=${cfg.username} --set-home /opt/homebrew/bin/brew trust anomalyco/tap \
+        >/dev/null 2>&1 || true
     fi
   '';
 
@@ -123,6 +126,7 @@ in {
     ];
     casks = [
       "1password"
+      "anomalyco/tap/hex"
       "antigravity-cli"
       "betterdisplay"
       "discord"
