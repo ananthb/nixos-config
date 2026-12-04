@@ -13,7 +13,6 @@
 # evaluated; the casks below are what actually installed those apps.
 {
   config,
-  inputs,
   pkgs,
   lib,
   ...
@@ -25,7 +24,6 @@ in {
   imports = [
     ../modules/home/macos-idle-lock.nix
     ../modules/home/macos-secure-enclave-ssh.nix
-    inputs.scurry.homeManagerModules.default
   ];
 
   services = {
@@ -35,8 +33,6 @@ in {
       enable = true;
       label = "ananth@discovery";
     };
-
-    scurry.enable = true;
   };
 
   sops = {
