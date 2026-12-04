@@ -130,6 +130,9 @@ in {
   # Read keys.json cold and git gets an expired token about as often as a live
   # one.
   #
+  # `flock` serializes concurrent refreshes so parallel fetches do not race on
+  # Forgejo's single-use OAuth refresh token.
+  #
   # The leading "" is not a typo. It clears the inherited global helpers
   # (osxkeychain, gh) for this host alone, so a stale keychain entry cannot
   # answer first and fail the push.
@@ -137,7 +140,7 @@ in {
     ""
     "${pkgs.writeShellApplication {
       name = "git-credential-fj";
-      runtimeInputs = [pkgs.forgejo-cli pkgs.jq];
+      runtimeInputs = [pkgs.flock pkgs.forgejo-cli pkgs.jq];
       text = ''
         [ "''${1-}" = get ] || exit 0
 
@@ -150,11 +153,14 @@ in {
         done
         [ "$host" = calculon.tech ] || exit 0
 
-        fj -H calculon.tech whoami >/dev/null 2>&1 || exit 0
-
         keys="$HOME/Library/Application Support/forgejo-cli.forgejo-cli/keys.json"
         [ -f "$keys" ] || keys="''${XDG_DATA_HOME:-$HOME/.local/share}/forgejo-cli/keys.json"
         [ -f "$keys" ] || exit 0
+
+        exec 9>"$keys.lock"
+        flock -w 15 9 || exit 0
+
+        fj -H calculon.tech whoami </dev/null >/dev/null 2>&1 9>&- || exit 0
 
         token=$(jq -r '.hosts."calculon.tech".token // empty' "$keys" 2>/dev/null) || exit 0
         [ -n "$token" ] || exit 0
@@ -265,7 +271,8 @@ in {
         # Auto-fetch git repos in the background on directory change
         function __auto_git_fetch --on-variable PWD
           if test -d .git
-            command git fetch --all --quiet &disown 2>/dev/null
+            env -u SSH_ASKPASS -u SSH_ASKPASS_REQUIRE GIT_ASKPASS= GIT_TERMINAL_PROMPT=0 git fetch --all --quiet </dev/null >/dev/null 2>&1 &
+            disown 2>/dev/null
           end
         end
       '';
