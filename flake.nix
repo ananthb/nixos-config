@@ -2,8 +2,7 @@
   description = "Ananth's dev environment: reusable Nix modules and personal NixOS/nix-darwin hosts";
 
   inputs = {
-    # Keep the Nixpkgs 26.11 revision used for the Darwin Marksman workaround.
-    nixpkgs.url = "github:NixOS/nixpkgs/b758f1622588b4d5ce019971748a68be80e5943c";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     anomalyco-homebrew-tap = {
       url = "github:anomalyco/homebrew-tap";
